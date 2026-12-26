@@ -1,7 +1,12 @@
 import { useState, useEffect, useCallback, useRef, useLayoutEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useLocation, Link } from 'react-router-dom';
-import { Menu, X, ArrowRight } from 'lucide-react';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { Menu, X, ArrowUpRight } from 'lucide-react';
+import {
+  BlueprintCorners,
+  GDG_SPECTRUM,
+  SpectrumDivider,
+} from './DesignPrimitives';
 
 const navLinks = [
   { name: 'About Us', href: '/' },
@@ -16,6 +21,7 @@ export default function GDGNavbar() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [blobStyle, setBlobStyle] = useState({ left: 0, width: 0 });
   const location = useLocation();
+  const navigate = useNavigate();
   const rafRef = useRef<number>(0);
   const linkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const navContainerRef = useRef<HTMLDivElement>(null);
@@ -63,83 +69,120 @@ export default function GDGNavbar() {
     return () => window.removeEventListener('resize', updateBlobPosition);
   }, [updateBlobPosition]);
 
-  const showDark = isScrolled || location.pathname !== '/';
+  useEffect(() => {
+    if (
+      location.pathname !== '/' ||
+      !(location.state as { scrollToContact?: boolean } | null)?.scrollToContact
+    ) {
+      return;
+    }
+    let attempts = 0;
+    const timer = setInterval(() => {
+      const target = document.getElementById('contact');
+      if (target) {
+        clearInterval(timer);
+        target.scrollIntoView({ behavior: 'smooth' });
+      } else if (++attempts > 25) {
+        clearInterval(timer);
+      }
+    }, 80);
+    return () => clearInterval(timer);
+  }, [location]);
 
-  // Common styles for the pill aesthetics
-  const glassPanelDark = 'bg-black/30 border-white/10 backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.3)] text-white';
-  const glassPanelLight = 'bg-white/40 border-black/5 backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.05)] text-black';
-  const glassClass = showDark ? glassPanelDark : glassPanelLight;
+  const handleJoinClick = () => {
+    setIsMobileMenuOpen(false);
+    if (location.pathname === '/') {
+      document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      navigate('/', { state: { scrollToContact: true } });
+    }
+  };
+
+  const glassSurface = isScrolled
+    ? 'bg-[#0a0b0a]/85 border-white/[0.14] shadow-[0_12px_36px_rgba(0,0,0,0.55)]'
+    : 'bg-[#0d0e0d]/65 border-white/[0.1] shadow-[0_8px_28px_rgba(0,0,0,0.35)]';
 
   return (
     <nav
-      className={`fixed top-0 left-0 right-0 z-[100] transition-all duration-500 pt-4 md:pt-5 pointer-events-none`}
+      className="fixed top-0 left-0 right-0 z-[100] pt-4 md:pt-5 pointer-events-none"
       aria-label="Main navigation"
     >
-      <div className="max-w-[1440px] mx-auto px-4 md:px-[60px] flex items-center justify-between pointer-events-auto">
-
-        {/* LEFT: LOGO PILL */}
-        <Link to="/" aria-label="GDG VIT Mumbai Home" className="relative z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B6FF00] rounded-full">
+      <div className="w-full px-6 md:px-10 flex items-center justify-between gap-4 pointer-events-auto">
+        {/* LEFT: BRAND BADGE */}
+        <Link
+          to="/"
+          aria-label="GDG VIT Mumbai Home"
+          className="group relative z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        >
           <motion.div
-            whileHover={{ scale: 1.05 }}
-            className={`flex items-center gap-2.5 px-2 md:px-3 py-2 rounded-full border transition-colors duration-500 ${glassClass}`}
+            whileHover={{ y: -1 }}
+            className={`relative flex items-center gap-3 px-3 py-2 border backdrop-blur-xl transition-colors duration-300 text-white ${glassSurface}`}
           >
-            <div className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center">
+            <BlueprintCorners />
+            <div className="w-8 h-8 md:w-9 md:h-9 flex items-center justify-center shrink-0">
               <img
                 src="/GDG-Sticker-Brackets.gif"
                 alt="GDG Logo"
                 className="w-full h-full object-contain"
-                width={40}
-                height={40}
+                width={36}
+                height={36}
               />
             </div>
-            <div className="flex flex-col pr-3 md:pr-4">
-              <span
-                className={`text-[12px] md:text-[14px] font-black tracking-tighter uppercase leading-none transition-colors duration-500 ${showDark ? 'text-white' : 'text-black'
-                  }`}
-              >
+            <div className="flex flex-col pr-2">
+              <span className="font-space text-[12px] md:text-[13px] font-bold tracking-tight text-white uppercase leading-none">
                 Google Developer Group
               </span>
-              <span
-                className={`text-[7px] md:text-[9px] font-bold tracking-widest uppercase leading-none mt-1 transition-colors duration-500 ${showDark ? 'text-white/60' : 'text-black/50'
-                  }`}
-              >
+              <span className="inline-flex items-center gap-1.5 text-[9px] font-mono tracking-[0.2em] uppercase leading-none mt-1.5 text-white/50">
+                <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+                  {GDG_SPECTRUM.map((color) => (
+                    <span
+                      key={color}
+                      className="w-1 h-1 rounded-full"
+                      style={{ backgroundColor: color }}
+                    />
+                  ))}
+                </span>
                 VIT MUMBAI
               </span>
             </div>
           </motion.div>
         </Link>
 
-        {/* CENTER: NAV LINKS PILL */}
+        {/* CENTER: ARCHITECTURAL NAV LINKS */}
         <div
           ref={navContainerRef}
-          className={`hidden md:flex items-center p-1.5 rounded-full border transition-colors duration-500 relative ${glassClass}`}
+          className={`hidden md:flex items-center p-1 border backdrop-blur-xl transition-colors duration-300 relative ${glassSurface}`}
         >
-          {/* Active Link Blob Background */}
+          {/* Active Link Sliding Indicator */}
           <motion.div
-            className="absolute inset-y-1.5 rounded-full z-0"
+            className="absolute inset-y-1 z-0 bg-white"
             animate={{
               left: blobStyle.left,
               width: blobStyle.width,
             }}
             transition={{
               type: 'spring',
-              stiffness: 400,
-              damping: 30,
+              stiffness: 420,
+              damping: 34,
             }}
-            style={{
-              background: '#B6FF00',
-              boxShadow: '0 0 20px rgba(182, 255, 0, 0.4)',
-            }}
-          />
+          >
+            <span
+              aria-hidden="true"
+              className="absolute bottom-0 left-0 right-0 h-[2px]"
+              style={{
+                background:
+                  'linear-gradient(90deg, #4285f4 0%, #34a853 33%, #f9ab00 66%, #ea4335 100%)',
+              }}
+            />
+          </motion.div>
 
           {navLinks.map((link, i) => {
             const isActive = location.pathname === link.href;
-            const commonClass = `relative z-10 px-6 py-2.5 text-[13px] font-bold transition-colors duration-300 uppercase tracking-[0.1em] focus-visible:outline-none ${isActive
-              ? 'text-black'
-              : showDark
-                ? 'text-white/70 hover:text-white'
-                : 'text-black/60 hover:text-black'
-              }`;
+            const commonClass = `relative z-10 px-5 py-2 font-space text-[12px] font-bold transition-colors duration-200 uppercase tracking-[0.14em] focus-visible:outline-none ${
+              isActive
+                ? 'text-black'
+                : 'text-white/65 hover:text-white'
+            }`;
             const commonEvents = {
               onMouseEnter: () => {
                 const el = linkRefs.current[i];
@@ -151,13 +194,16 @@ export default function GDGNavbar() {
               },
               onMouseLeave: updateBlobPosition,
             };
+
             return link.target ? (
               <a
                 key={link.name}
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                ref={(el) => { linkRefs.current[i] = el; }}
+                ref={(el) => {
+                  linkRefs.current[i] = el;
+                }}
                 {...commonEvents}
                 className={commonClass}
               >
@@ -181,23 +227,28 @@ export default function GDGNavbar() {
         </div>
 
         {/* RIGHT: JOIN BUTTON & MOBILE MENU TOGGLE */}
-        <div className="flex items-center gap-3 md:gap-4 relative z-10">
+        <div className="flex items-center gap-3 relative z-10">
           <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className={`hidden md:flex items-center gap-2 text-[13px] font-bold px-6 py-3.5 rounded-full transition-all duration-500 border group ${glassClass} hover:border-[#B6FF00]/50`}
+            type="button"
+            onClick={handleJoinClick}
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.97 }}
+            className="group relative hidden md:inline-flex items-center gap-2 bg-white text-black font-space text-[12px] font-bold uppercase tracking-[0.16em] px-5 py-3 border border-white transition-colors duration-300 hover:bg-[#111211] hover:text-white hover:border-white/30"
           >
-            Join Us!
-            <ArrowRight className="w-4 h-4 text-[#B6FF00] transition-transform group-hover:translate-x-1" />
+            <BlueprintCorners />
+            <span>Join Us</span>
+            <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </motion.button>
 
           <button
+            type="button"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             aria-expanded={isMobileMenuOpen}
             aria-controls="mobile-menu"
             aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
-            className={`md:hidden w-12 h-12 rounded-full flex items-center justify-center transition-colors duration-500 border ${glassClass}`}
+            className={`md:hidden relative w-11 h-11 border flex items-center justify-center text-white backdrop-blur-xl transition-colors duration-300 ${glassSurface}`}
           >
+            <BlueprintCorners active={isMobileMenuOpen} />
             {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
@@ -210,26 +261,43 @@ export default function GDGNavbar() {
             id="mobile-menu"
             role="dialog"
             aria-label="Mobile navigation"
-            initial={{ opacity: 0, y: -20, filter: 'blur(10px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, y: -20, filter: 'blur(10px)' }}
-            className={`fixed inset-0 top-[80px] z-[90] md:hidden px-6 pt-8 transition-colors duration-500 pointer-events-auto backdrop-blur-3xl ${showDark ? 'bg-black/95 text-white' : 'bg-white/95 text-black'
-              }`}
+            initial={{ opacity: 0, y: -14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -14 }}
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            className="fixed inset-0 top-[76px] z-[90] md:hidden px-6 pt-8 pb-10 pointer-events-auto bg-[#080908]/95 backdrop-blur-2xl text-white border-t border-white/[0.08] flex flex-col justify-between"
           >
-            <div className="flex flex-col gap-6">
-              {navLinks.map((link) => {
+            <div className="flex flex-col gap-2">
+              <span className="text-[10px] font-mono tracking-[0.24em] text-white/35 uppercase mb-4">
+                Navigation // GDG VITM
+              </span>
+
+              {navLinks.map((link, idx) => {
                 const isActive = location.pathname === link.href;
-                const mobileClass = `text-3xl font-black tracking-tighter uppercase flex items-center gap-4 transition-opacity ${isActive ? 'opacity-100' : 'opacity-40 hover:opacity-70'}`;
+                const accent = GDG_SPECTRUM[idx % GDG_SPECTRUM.length];
+                const mobileClass = `group flex items-center justify-between py-4 border-b border-white/[0.06] font-space text-2xl font-bold tracking-tight uppercase transition-colors ${
+                  isActive ? 'text-white' : 'text-white/45 hover:text-white'
+                }`;
                 const linkContent = (
                   <>
+                    <div className="flex items-center gap-4">
+                      <span className="text-[11px] font-mono tracking-[0.18em] text-white/30">
+                        0{idx + 1}
+                      </span>
+                      <span>{link.name}</span>
+                    </div>
                     {isActive ? (
-                      <div className="w-3 h-3 rounded-full bg-[#B6FF00] shadow-[0_0_15px_#B6FF00]" />
+                      <span
+                        className="w-2 h-2 rounded-full"
+                        style={{ backgroundColor: accent }}
+                        aria-hidden="true"
+                      />
                     ) : (
-                      <div className="w-3 h-3" />
+                      <ArrowUpRight className="w-4 h-4 text-white/25 group-hover:text-white transition-colors" />
                     )}
-                    {link.name}
                   </>
                 );
+
                 return link.target ? (
                   <a
                     key={link.name}
@@ -252,11 +320,18 @@ export default function GDGNavbar() {
                   </Link>
                 );
               })}
+            </div>
+
+            <div className="flex flex-col gap-5">
+              <SpectrumDivider />
               <button
-                className={`mt-8 w-full font-black py-4 rounded-full text-lg uppercase tracking-widest shadow-xl transition-colors ${showDark ? 'bg-[#B6FF00] text-black hover:bg-[#a1e600]' : 'bg-black text-white hover:bg-gray-800'
-                  }`}
+                type="button"
+                onClick={handleJoinClick}
+                className="group relative w-full bg-white text-black font-space font-bold py-4 text-sm uppercase tracking-[0.2em] border border-white flex items-center justify-center gap-2 transition-colors hover:bg-[#111211] hover:text-white hover:border-white/30"
               >
-                Join Community
+                <BlueprintCorners />
+                <span>Join Community</span>
+                <ArrowUpRight className="w-4 h-4" />
               </button>
             </div>
           </motion.div>

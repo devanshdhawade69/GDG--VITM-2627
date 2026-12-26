@@ -30,11 +30,6 @@ body::-webkit-scrollbar {
     display: none;
 }
 
-::selection {
-    background-color: #B6FF00;
-    color: #000;
-}
-
 html.lenis {
     height: auto;
 }

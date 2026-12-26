@@ -12,7 +12,8 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 import GDGNavbar from './components/GDGNavbar';
 import Preloader from './components/Preloader';
-import FloatingChatbot from './components/FloatingChatbot';
+import { WaveformBars } from './components/DesignPrimitives';
+
 
 const Home = lazy(() => import('./pages/Home'));
 const Gallery = lazy(() => import('./pages/Gallery'));
@@ -32,8 +33,11 @@ function ScrollToTop() {
 
 function PageLoader() {
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="w-8 h-8 bg-[#B6FF00] animate-pulse" />
+    <div className="min-h-screen bg-[#080908] flex flex-col items-center justify-center gap-3">
+      <WaveformBars barCount={16} direction="center" align="center" spectrum className="h-7" />
+      <span className="text-[10px] font-mono tracking-[0.24em] text-white/35 uppercase">
+        Loading...
+      </span>
     </div>
   );
 }
@@ -91,7 +95,7 @@ export default function App() {
       <ScrollToTop />
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[200] focus:bg-[#B6FF00] focus:text-black focus:px-4 focus:py-2 focus:rounded-lg focus:font-bold"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[200] focus:bg-white focus:text-black focus:px-4 focus:py-2 focus:font-space focus:font-bold focus:border focus:border-white"
       >
         Skip to content
       </a>
@@ -104,8 +108,6 @@ export default function App() {
         <main id="main-content" className="relative z-[1]">
           <AnimatedRoutes />
         </main>
-        
-        <FloatingChatbot />
       </div>
     </Router>
   );

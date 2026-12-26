@@ -1,119 +1,64 @@
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { PlusIcon } from 'lucide-react';
+import {
+  BlueprintCorners,
+  GDG_SPECTRUM,
+  SpectrumDivider,
+} from './DesignPrimitives';
 
-const BLOCK_COLORS = ['#B6FF00', '#8BCC00', '#6B9E00', '#A3E600', '#D4FF4D'];
-const TOTAL_BLOCKS = 10;
-
-function PixelBlock({ index, filled }: { index: number; filled: boolean }) {
-  const color = BLOCK_COLORS[index % BLOCK_COLORS.length];
-  return (
-    <div
-      className="w-full aspect-square border border-black/40 transition-all duration-200"
-      style={{
-        backgroundColor: filled ? color : '#1A1C1F',
-        boxShadow: filled ? `0 0 12px ${color}60, inset 0 -2px 0 rgba(0,0,0,0.3)` : 'inset 0 -2px 0 rgba(0,0,0,0.3)',
-      }}
-    >
-      {filled && (
-        <div className="w-full h-full relative">
-          <div className="absolute top-0 left-0 w-1/2 h-1/2 bg-white/15" />
-          <div className="absolute bottom-0 right-0 w-1/2 h-1/2 bg-black/15" />
-        </div>
-      )}
-    </div>
-  );
-}
+const WAVE_BARS = 24;
 
 export default function Preloader() {
   const [progress, setProgress] = useState(0);
   const [isComplete, setIsComplete] = useState(false);
-  const [isVisible, setIsVisible] = useState(true);
-  const intervalRef = useRef<ReturnType<typeof setInterval>>(null);
-  const hasShown = useRef(false);
-
-  const completeLoading = () => {
-    setProgress(100);
-    setTimeout(() => setIsComplete(true), 400);
-    setTimeout(() => {
-      setIsVisible(false);
+  const [isVisible, setIsVisible] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    if (sessionStorage.getItem('gdg-preloader-shown')) return false;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       sessionStorage.setItem('gdg-preloader-shown', 'true');
-    }, 1000);
-  };
+      return false;
+    }
+    return true;
+  });
 
-  // useEffect(() => {
-  //   if (sessionStorage.getItem('gdg-preloader-shown')) {
-  //     setIsVisible(false);
-  //     return;
-  //   }
-  //   if (hasShown.current) return;
-  //   hasShown.current = true;
+  useEffect(() => {
+    if (!isVisible) return;
 
-  //   intervalRef.current = setInterval(() => {
-  //     setProgress((prev) => {
-  //       if (prev >= 90) return prev;
-  //       const increment = prev < 60 ? 8 : 3;
-  //       return Math.min(prev + increment, 90);
-  //     });
-  //   }, 150);
+    const timers: ReturnType<typeof setTimeout>[] = [];
 
-  //   const handleLoad = () => {
-  //     if (intervalRef.current) clearInterval(intervalRef.current);
-  //     setTimeout(completeLoading, 500);
-  //   };
+    const interval = setInterval(() => {
+      setProgress((prev) => {
+        if (prev >= 92) return prev;
+        const step = prev < 60 ? 9 : 4;
+        return Math.min(prev + step, 92);
+      });
+    }, 100);
 
-  //   if (document.readyState === 'complete') {
-  //     handleLoad();
-  //   } else {
-  //     window.addEventListener('load', handleLoad);
-  //   }
+    const finish = () => {
+      clearInterval(interval);
+      setProgress(100);
+      timers.push(setTimeout(() => setIsComplete(true), 250));
+      timers.push(
+        setTimeout(() => {
+          setIsVisible(false);
+          sessionStorage.setItem('gdg-preloader-shown', 'true');
+        }, 780)
+      );
+    };
 
-  //   const safety = setTimeout(() => {
-  //     if (intervalRef.current) clearInterval(intervalRef.current);
-  //     completeLoading();
-  //   }, 6000);
+    const minDisplay = setTimeout(finish, 1450);
+    const safety = setTimeout(finish, 4500);
 
-  //   return () => {
-  //     if (intervalRef.current) clearInterval(intervalRef.current);
-  //     window.removeEventListener('load', handleLoad);
-  //     clearTimeout(safety);
-  //   };
-  // }, [completeLoading]);
-useEffect(() => {
-  if (sessionStorage.getItem('gdg-preloader-shown')) {
-    setIsVisible(false);
-    return;
-  }
+    return () => {
+      clearInterval(interval);
+      clearTimeout(minDisplay);
+      clearTimeout(safety);
+      timers.forEach(clearTimeout);
+    };
+  }, [isVisible]);
 
-  // Start progress interval
-  intervalRef.current = setInterval(() => {
-    setProgress((prev) => {
-      if (prev >= 90) return prev;
-      const increment = prev < 60 ? 8 : 3;
-      return Math.min(prev + increment, 90);
-    });
-  }, 150);
-
-  // In Vite, window 'load' often already fired — use a minimum display time instead
-  const minDisplay = setTimeout(() => {
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    completeLoading();
-  }, 2500);
-
-  // Safety fallback
-  const safety = setTimeout(() => {
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    completeLoading();
-  }, 6000);
-
-  return () => {
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    clearTimeout(minDisplay);
-    clearTimeout(safety);
-  };
-}, []); // ✅ empty deps — no completeLoading dependency needed
-
-
-  const filledBlocks = Math.floor((progress / 100) * TOTAL_BLOCKS);
+  const activeBars = Math.round((progress / 100) * WAVE_BARS);
 
   return (
     <AnimatePresence>
@@ -121,39 +66,126 @@ useEffect(() => {
         <motion.div
           initial={{ opacity: 1 }}
           exit={{ y: '-100%', opacity: 1 }}
-          transition={{ duration: 0.7, ease: [0.76, 0, 0.24, 1] }}
-          className="fixed inset-0 z-[9999] bg-[#0a0a0a] flex flex-col items-center justify-center"
+          transition={{ duration: 0.65, ease: [0.76, 0, 0.24, 1] }}
+          className="fixed inset-0 z-[9999] bg-[#080908] flex flex-col items-center justify-center px-6 overflow-hidden"
           aria-live="polite"
           aria-label="Loading"
         >
-          <div className="absolute inset-0 opacity-[0.03]" style={{
-            backgroundImage: 'linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)',
-            backgroundSize: '40px 40px',
-          }} />
+          {/* Architectural grid */}
+          <div className="absolute inset-0 bg-grid-pattern opacity-40 pointer-events-none" />
+
+          {/* Subtle Heatwave spectrum aura */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[260px] rounded-full opacity-[0.14] blur-[110px]"
+            style={{
+              background:
+                'linear-gradient(90deg, #4285f4 0%, #34a853 33%, #f9ab00 66%, #ea4335 100%)',
+            }}
+          />
 
           <motion.div
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.4 }}
-            className="relative z-10 flex flex-col items-center gap-8"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+            className="relative z-10 w-full max-w-[380px] border border-white/[0.08] bg-[#0d0e0d]/85 backdrop-blur-sm p-7 sm:p-9 flex flex-col gap-7"
           >
-            <div className="flex items-baseline gap-2">
-              <span className="text-4xl md:text-5xl font-black tracking-tighter text-white">GDG.</span>
-              <span className="text-[#B6FF00] text-xl md:text-2xl font-black">VITM</span>
-            </div>
+            <PlusIcon
+              className="-left-[9px] -top-[9px] pointer-events-none absolute size-[17px] text-white/35"
+              strokeWidth={1}
+              aria-hidden="true"
+            />
+            <PlusIcon
+              className="-right-[9px] -bottom-[9px] pointer-events-none absolute size-[17px] text-white/35"
+              strokeWidth={1}
+              aria-hidden="true"
+            />
+            <BlueprintCorners active />
 
-            <div className="w-[280px] md:w-[360px]">
-              <div className={`grid gap-1`} style={{ gridTemplateColumns: `repeat(${TOTAL_BLOCKS}, 1fr)` }}>
-                {Array.from({ length: TOTAL_BLOCKS }).map((_, i) => (
-                  <PixelBlock key={i} index={i} filled={i < filledBlocks} />
+            {/* Top telemetry */}
+            <div className="flex items-center justify-between">
+              <div className="inline-flex items-center gap-1.5" aria-hidden="true">
+                {GDG_SPECTRUM.map((color) => (
+                  <span
+                    key={color}
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{ backgroundColor: color }}
+                  />
                 ))}
               </div>
+              <span className="text-[10px] font-mono tracking-[0.24em] text-white/40 uppercase">
+                Boot // VIT Mumbai
+              </span>
+            </div>
 
-              <div className="mt-4 flex justify-between items-center">
-                <span className="text-[10px] font-mono text-white/30 uppercase tracking-widest">
-                  {isComplete ? 'World loaded' : 'Generating terrain...'}
+            {/* Brand lockup */}
+            <div className="flex items-baseline justify-center gap-2.5">
+              <span className="font-space text-4xl sm:text-5xl font-black tracking-tighter text-white">
+                GDG
+              </span>
+              <span className="text-[11px] font-mono font-bold tracking-[0.22em] uppercase px-2 py-0.5 border border-white/15 bg-white/[0.04] text-white/80">
+                VITM
+              </span>
+            </div>
+
+            {/* Spectrum waveform progress equalizer */}
+            <div className="flex flex-col gap-3">
+              <div
+                className="flex items-center justify-between gap-[5px] h-10"
+                aria-hidden="true"
+              >
+                {Array.from({ length: WAVE_BARS }, (_, i) => {
+                  const t = i / (WAVE_BARS - 1);
+                  const envelope = Math.sin(Math.PI * t);
+                  const ripple = 0.55 + 0.45 * Math.sin(t * Math.PI * 5);
+                  const heightPct = Math.round((0.25 + 0.75 * envelope * ripple) * 100);
+                  const color =
+                    GDG_SPECTRUM[
+                      Math.min(GDG_SPECTRUM.length - 1, Math.floor(t * GDG_SPECTRUM.length))
+                    ];
+                  const isFilled = i < activeBars;
+
+                  return (
+                    <motion.span
+                      key={i}
+                      className="w-[2.5px] rounded-full origin-center transition-colors duration-200"
+                      style={{
+                        height: `${heightPct}%`,
+                        backgroundColor: isFilled ? color : 'rgba(255,255,255,0.12)',
+                      }}
+                      animate={
+                        isFilled
+                          ? { scaleY: [0.65, 1, 0.65], opacity: [0.75, 1, 0.75] }
+                          : { scaleY: 0.6, opacity: 0.35 }
+                      }
+                      transition={{
+                        duration: 1.4,
+                        repeat: Infinity,
+                        delay: i * 0.045,
+                        ease: 'easeInOut',
+                      }}
+                    />
+                  );
+                })}
+              </div>
+
+              {/* Thin spectrum progress hairline */}
+              <div className="relative h-px w-full bg-white/[0.08] overflow-hidden">
+                <div
+                  className="h-full transition-all duration-150 ease-out"
+                  style={{
+                    width: `${progress}%`,
+                    background:
+                      'linear-gradient(90deg, #4285f4 0%, #34a853 33%, #f9ab00 66%, #ea4335 100%)',
+                  }}
+                />
+              </div>
+
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-[10px] font-mono text-white/45 uppercase tracking-[0.2em]">
+                  {isComplete ? 'Signal locked' : 'Initializing waveform...'}
                 </span>
-                <span className="text-[10px] font-mono text-[#B6FF00] tabular-nums">
+                <span className="text-[10px] font-mono text-white/85 tabular-nums">
                   {progress}%
                 </span>
               </div>
@@ -163,9 +195,12 @@ useEffect(() => {
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="text-[11px] font-mono text-white/20 uppercase tracking-[0.3em]"
+                className="pt-1 flex flex-col items-center gap-3"
               >
-                Entering world...
+                <SpectrumDivider intensity="medium" />
+                <span className="text-[10px] font-mono text-white/40 uppercase tracking-[0.28em]">
+                  Ready to build
+                </span>
               </motion.div>
             )}
           </motion.div>

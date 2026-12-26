@@ -1,6 +1,15 @@
-   import { useRef, useMemo } from 'react';
-import { motion, useScroll, useTransform, useSpring } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { motion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react';
+import { ArrowUpRight, PlusIcon } from 'lucide-react';
 import PageTransition from '../components/PageTransition';
+import { HighlightText } from '../components/HighlightText';
+import {
+  BlueprintCorners,
+  GDG_SPECTRUM,
+  SectionEyebrow,
+  SpectrumDivider,
+  WaveformBars,
+} from '../components/DesignPrimitives';
 
 interface EventData {
   id: string;
@@ -9,292 +18,329 @@ interface EventData {
   type: string;
   desc: string;
   status: 'COMPLETED' | 'ACTIVE' | 'UPCOMING' | 'LOCKED';
-  image?: string; // Added image property
+  image?: string;
+  href?: string;
 }
 
 const EVENTS_DATA: EventData[] = [
-  { 
-    id: '01', 
-    title: 'WINTER OF CODE 5.0', 
-    date: 'DEC 15', 
-    type: 'OPEN SOURCE', 
-    desc: 'Open source contribution program', 
+  {
+    id: '01',
+    title: 'WINTER OF CODE 5.0',
+    date: 'DEC 15',
+    type: 'OPEN SOURCE',
+    desc: 'Open source contribution program with mentored PR sprints.',
     status: 'COMPLETED',
-    image: '/events/WOC_1.jpeg' // Ensure these paths exist in your public folder
+    image: '/events/WOC_1.jpeg',
   },
-  { 
-    id: '02', 
-    title: 'TECHSPRINT', 
-    date: 'JAN 28', 
-    type: 'HACKATHON', 
-    desc: 'The ultimate on-campus hackathon', 
+  {
+    id: '02',
+    title: 'TECHSPRINT',
+    date: 'JAN 28',
+    type: 'HACKATHON',
+    desc: 'The ultimate 24-hour on-campus hackathon for student builders.',
     status: 'COMPLETED',
-    image: '/events/Tech_Sprint_2.jpeg'
+    image: '/events/Tech_Sprint_2.jpeg',
   },
-  { 
-    id: '03', 
-    title: 'GSOC', 
-    date: 'FEB 6', 
-    type: 'GUIDANCE', 
-    desc: 'Strategy session for Google Summer of Code', 
+  {
+    id: '03',
+    title: 'GSOC GUIDANCE',
+    date: 'FEB 06',
+    type: 'GUIDANCE',
+    desc: 'Strategy session and proposal roadmap for Google Summer of Code.',
     status: 'COMPLETED',
-    image: '/events/GSOC_3.jpeg'
+    image: '/events/GSOC_3.jpeg',
   },
-  { 
-    id: '04', 
-    title: 'AGENTIC AI', 
-    date: 'FEB 12-13', 
-    type: 'WORKSHOP', 
-    desc: 'Introduction to AI-powered development', 
+  {
+    id: '04',
+    title: 'AGENTIC AI',
+    date: 'FEB 12-13',
+    type: 'WORKSHOP',
+    desc: 'Hands-on deep dive into AI-powered developer tools and agents.',
     status: 'COMPLETED',
-    image: '/events/AI_5.jpeg'
+    image: '/events/AI_5.jpeg',
   },
-  { 
-    id: '05', 
-    title: 'BREAK THE LOOP', 
-    date: 'MARCH 6', 
-    type: 'CODING', 
-    desc: 'Women-only team based technical challenge', 
+  {
+    id: '05',
+    title: 'BREAK THE LOOP',
+    date: 'MAR 06',
+    type: 'CODING',
+    desc: 'Women-only team-based technical problem-solving challenge.',
     status: 'COMPLETED',
-    image: '/events/Women_6.jpeg'
+    image: '/events/Women_6.jpeg',
   },
-  { id: '06', title: '', date: 'APR 1-4', type: 'FLAGSHIP EVENT', desc: 'A week full of amazing challenges', status: 'UPCOMING', image:'/events/spectrum.jpeg' },
-]
-  
+  {
+    id: '06',
+    title: 'SPECTRUM 2026',
+    date: 'APR 01-04',
+    type: 'FLAGSHIP EVENT',
+    desc: 'Four days of flagship technical challenges, showcases, and keynotes.',
+    status: 'UPCOMING',
+    image: '/events/spectrum.jpeg',
+    href: 'https://spectrum26.gdgvitm.tech/',
+  },
+];
 
-interface EventCardProps {
+function EventCard({
+  event,
+  progress,
+  index,
+  total,
+}: {
   event: EventData;
-  progress: any;
+  progress: MotionValue<number>;
   index: number;
   total: number;
-}
+}) {
+  const step = total > 1 ? 1 / (total - 1) : 1;
+  const center = index * step;
+  const accent = GDG_SPECTRUM[index % GDG_SPECTRUM.length];
+  const isActionable = event.status !== 'COMPLETED' && event.status !== 'LOCKED';
 
-function EventCard({ event, progress, index, total }: EventCardProps) {
-  const step = 1 / (total - 1);
-  const start = index * step;
-
-  const scale = useTransform(progress, [start - step, start, start + step], [0.85, 1.1, 0.85]);
-  const opacity = useTransform(progress, [start - step, start, start + step], [0.4, 1, 0.4]);
-  const borderGlow = useTransform(
+  const scale = useTransform(
     progress,
-    [start - 0.05, start, start + 0.05],
-    ["rgba(182, 255, 0, 0)", "rgba(182, 255, 0, 0.5)", "rgba(182, 255, 0, 0)"]
+    [center - step, center, center + step],
+    [0.94, 1.03, 0.94]
+  );
+  const opacity = useTransform(
+    progress,
+    [center - step, center, center + step],
+    [0.55, 1, 0.55]
   );
 
   return (
-    <motion.div
-      style={{ scale, opacity, borderColor: borderGlow }}
-      className="relative min-w-[80vw] md:min-w-[25vw] h-[55vh] flex flex-col items-center justify-center border-2 border-transparent group"
+    <motion.article
+      style={{ scale, opacity }}
+      className="group relative shrink-0 w-[82vw] sm:w-[60vw] md:w-[36vw] lg:w-[27vw] h-[54vh] min-h-[380px] max-h-[540px] flex flex-col border border-white/[0.08] bg-[#0d0e0d] transition-colors duration-300 hover:border-white/25"
     >
-      <div className={`relative w-full h-full p-1 border-4 transition-all duration-500
-        ${event.status === 'LOCKED' ? 'border-white/5 bg-white/5' : 'border-white/10 bg-[#111]'}`}>
-        
-        <div className="h-full w-full bg-[#0a0a0a] p-6 flex flex-col justify-between relative overflow-hidden">
-          
-          {/* POSTER IMAGE */}
-          {event.image && event.status !== 'LOCKED' && (
-            <>
-              <img 
-                src={event.image} 
-                alt="" 
-                className="absolute inset-0 w-full h-full object-cover opacity-60 transition-opacity duration-500 group-hover:opacity-80"
-              />
-              {/* Stronger bottom gradient to make the new title position pop */}
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-transparent to-[#0a0a0a]/80 z-0" />
-            </>
-          )}
+      {/* Top GDG spectrum accent bar */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 left-0 right-0 h-[2px] z-30 origin-left scale-x-0 transition-transform duration-300 group-hover:scale-x-100"
+        style={{ backgroundColor: accent }}
+      />
 
-          {/* TOP SECTION: Date and Status */}
-          <div className="z-10 flex justify-between items-start">
-            <div className="flex flex-col">
-              <span className="text-xl md:text-2xl font-black italic text-[#B6FF00] tracking-tighter drop-shadow-md">
-                {event.date}
-              </span>
-              <div className="h-1 w-8 bg-[#B6FF00] mt-1 opacity-70" />
-            </div>
-            
-            <span className={`font-mono text-[9px] tracking-[0.2em] uppercase mt-1
-              ${event.status === 'ACTIVE' ? 'text-[#B6FF00]' : 'text-white/40'}`}>
-              {event.status}
+      {/* CAD dashed inner hover frame & corners */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-2.5 z-30 border border-dashed border-white/0 transition-colors duration-300 group-hover:border-white/20"
+      >
+        <BlueprintCorners />
+      </span>
+
+      <PlusIcon
+        className="-left-[9px] -top-[9px] pointer-events-none absolute z-30 size-[17px] text-white/25 transition-colors duration-300 group-hover:text-white/55"
+        strokeWidth={1}
+        aria-hidden="true"
+      />
+      <PlusIcon
+        className="-right-[9px] -bottom-[9px] pointer-events-none absolute z-30 size-[17px] text-white/25 transition-colors duration-300 group-hover:text-white/55"
+        strokeWidth={1}
+        aria-hidden="true"
+      />
+
+      <div className="relative h-full w-full p-6 flex flex-col justify-between overflow-hidden">
+        {/* Poster background */}
+        {event.image && event.status !== 'LOCKED' && (
+          <>
+            <img
+              src={event.image}
+              alt={event.title}
+              loading="eager"
+              decoding="async"
+              className="absolute inset-0 w-full h-full object-cover opacity-55 transition-all duration-700 group-hover:opacity-80 group-hover:scale-[1.03]"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#080908] via-[#080908]/45 to-[#080908]/85 z-0" />
+          </>
+        )}
+
+        {/* Top metadata row */}
+        <div className="relative z-10 flex items-start justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] font-mono tracking-[0.22em] text-white/45 uppercase">
+              {event.id} // {event.type}
             </span>
+            <span className="font-space text-xl md:text-2xl font-bold tracking-tight text-white">
+              {event.date}
+            </span>
+            <span
+              aria-hidden="true"
+              className="h-[2px] w-7 mt-0.5 transition-all duration-300 group-hover:w-12"
+              style={{ backgroundColor: accent }}
+            />
           </div>
 
-          {/* BOTTOM SECTION: Title and Description */}
-          <div className="z-10">
-            <h2 className={`text-2xl md:text-3xl font-black uppercase italic tracking-tighter leading-[0.9]
-    /* BLACK OUTLINE: Using drop-shadow for a clean edge */
-    filter drop-shadow-[1px_1px_0px_rgba(0,0,0,1)] drop-shadow-[-1px_-1px_0px_rgba(0,0,0,1)]
-    ${event.status === 'LOCKED' ? 'text-white/10' : 'text-white'}`}>
-    {event.title}
-  </h2>
-            
-           <p className="font-mono text-[9px] text-white/90 uppercase tracking-widest leading-relaxed mt-3 mb-4 max-w-[90%]
-    /* BLACK OUTLINE: Helps small text pop against busy posters */
-    filter drop-shadow-[0.5px_0.5px_0px_rgba(0,0,0,1)] drop-shadow-[-0.5px_-0.5px_0px_rgba(0,0,0,1)]">
-    {event.status === 'LOCKED' ? '?? RESTRICTED ??' : event.desc}
-  </p>
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 border font-mono text-[9px] tracking-[0.2em] uppercase backdrop-blur-sm ${
+              isActionable
+                ? 'border-white/25 bg-white/10 text-white'
+                : 'border-white/10 bg-black/50 text-white/55'
+            }`}
+          >
+            {isActionable && (
+              <span
+                className="w-1.5 h-1.5 rounded-full animate-pulse"
+                style={{ backgroundColor: accent }}
+                aria-hidden="true"
+              />
+            )}
+            {event.status}
+          </span>
+        </div>
 
-            {/* BUTTON: Only shows if NOT Completed and NOT Locked */}
-            <div className="flex justify-end">
-              {event.status !== 'COMPLETED' && event.status !== 'LOCKED' && (
-                <a
-  href="https://spectrum26.gdgvitm.tech/"
-  target="_blank"
-  rel="noopener noreferrer"
-  className="px-4 py-2 bg-white text-black font-bold text-[10px] uppercase hover:bg-[#B6FF00] transition-colors shadow-[3px_3px_0px_#B6FF00] inline-block"
->
-  Access
-</a>
-              )}
+        {/* Bottom title, description, and CTA */}
+        <div className="relative z-10 flex flex-col gap-3">
+          <h2
+            className={`font-space text-2xl md:text-[28px] font-bold uppercase tracking-tight leading-[0.98] ${
+              event.status === 'LOCKED' ? 'text-white/20' : 'text-white'
+            }`}
+          >
+            {event.title}
+          </h2>
+
+          <p className="text-[13px] md:text-[14px] text-white/65 leading-relaxed font-medium">
+            {event.status === 'LOCKED' ? 'Details locked until release.' : event.desc}
+          </p>
+
+          {isActionable && event.href && (
+            <div className="pt-2 flex justify-end">
+              <a
+                href={event.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group/btn relative inline-flex items-center gap-2 bg-white text-black px-4 py-2 font-space font-bold text-[11px] uppercase tracking-[0.16em] border border-white transition-colors duration-300 hover:bg-[#111211] hover:text-white hover:border-white/30"
+              >
+                <BlueprintCorners />
+                <span>Access</span>
+                <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
+              </a>
             </div>
-          </div>
-
+          )}
         </div>
       </div>
-    </motion.div>
+    </motion.article>
   );
 }
 
 export default function Events() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const itemCount = EVENTS_DATA.length;
+  const containerRef = useRef<HTMLElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [maxOffset, setMaxOffset] = useState(0);
+
+  useEffect(() => {
+    const updateBounds = () => {
+      const track = trackRef.current;
+      if (!track) return;
+      setMaxOffset(Math.max(0, track.scrollWidth - window.innerWidth));
+    };
+
+    updateBounds();
+    const resizeObserver = new ResizeObserver(updateBounds);
+    if (trackRef.current) resizeObserver.observe(trackRef.current);
+    window.addEventListener('resize', updateBounds);
+
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener('resize', updateBounds);
+    };
+  }, []);
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
-    offset: ["start start", "end end"],
+    offset: ['start start', 'end end'],
   });
 
-  const smoothProgress = useSpring(scrollYProgress, { stiffness: 100, damping: 30 });
-  const x = useTransform(smoothProgress, [0, 1], ["0vw", `-${(itemCount - 1) * 30}vw`]);
-
-  const blockConfigs = useMemo(
-    () => Array.from({ length: 6 }, (_, i) => ({
-      width: Math.random() * 300 + 200,
-      height: Math.random() * 300 + 200,
-      left: `${(i * 30) % 100}%`,
-      top: `${(i * 45) % 100}%`,
-      duration: 20 + i * 5,
-    })),
-    []
-  );
-
-  const orbConfigs = useMemo(
-    () => Array.from({ length: 25 }, () => ({
-      left: `${Math.random() * 100}%`,
-      top: `${Math.random() * 100}%`,
-      duration: 4 + Math.random() * 4,
-      delay: Math.random() * 5,
-    })),
-    []
-  );
-
-  const grassConfigs = useMemo(
-    () => Array.from({ length: 15 }, (_, i) => ({
-      height: Math.random() * 150 + 100,
-      left: `${i * 10}%`,
-      rotateX: Math.random() * 10 + 5,
-    })),
-    []
-  );
-
-  const grassX = useTransform(smoothProgress, [0, 1], ["0vw", "-15vw"]);
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 120, damping: 28 });
+  const x = useTransform(smoothProgress, [0, 1], [0, -maxOffset]);
+  const progressScaleX = useTransform(smoothProgress, [0, 1], [0.06, 1]);
 
   return (
     <PageTransition>
-      <section ref={containerRef} className="relative h-[700vh] bg-[#050505]" aria-label="Events timeline">
-        <div className="sticky top-0 h-screen w-full overflow-hidden flex items-center">
+      <section
+        ref={containerRef}
+        className="relative h-[460vh] bg-[#080908]"
+        aria-label="Events timeline"
+      >
+        <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-between pt-24 pb-8 md:pt-28 md:pb-10">
+          {/* Subtle grid background */}
+          <div className="absolute inset-0 bg-grid-pattern opacity-35 pointer-events-none" />
 
-          {/* GRID BACKGROUND */}
+          {/* Heatwave-inspired horizon spectrum glow */}
           <div
-            className="absolute inset-0 opacity-10 pointer-events-none"
             aria-hidden="true"
+            className="pointer-events-none absolute -bottom-28 left-1/2 -translate-x-1/2 w-[120vw] h-[300px] opacity-[0.1] blur-[110px]"
             style={{
-              backgroundImage: 'linear-gradient(#ffffff05 1px, transparent 1px), linear-gradient(90deg, #ffffff05 1px, transparent 1px)',
-              backgroundSize: '40px 40px',
+              background:
+                'linear-gradient(90deg, #4285f4 0%, #34a853 33%, #f9ab00 66%, #ea4335 100%)',
             }}
           />
 
-          {/* BACKGROUND ANIMATIONS */}
-          <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
-            {blockConfigs.map((block, i) => (
-              <motion.div
-                key={`big-block-${i}`}
-                className="absolute border-2 border-[#B6FF00]/30 bg-[#B6FF00]/5 backdrop-blur-[2px]"
-                style={{
-                  width: block.width + 'px',
-                  height: block.height + 'px',
-                  left: block.left,
-                  top: block.top,
-                }}
-                animate={{
-                  y: [0, -100, 0],
-                  x: [0, 50, 0],
-                  rotate: [0, 90],
-                  opacity: [0.1, 0.2, 0.1],
-                }}
-                transition={{ duration: block.duration, repeat: Infinity, ease: "linear" }}
-              />
-            ))}
+          {/* Top page header inside sticky viewport */}
+          <header className="relative z-20 w-full max-w-[1400px] mx-auto px-6 md:px-[60px] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <SectionEyebrow index="01" label="Events Timeline" className="mb-3" />
+              <h1 className="font-space text-[30px] sm:text-[38px] md:text-[46px] font-bold tracking-tighter text-white leading-none">
+                Sessions &amp; <HighlightText variant="spectrum">Milestones</HighlightText>
+              </h1>
+            </div>
 
-            {orbConfigs.map((orb, i) => (
-              <motion.div
-                key={`orb-${i}`}
-                className="absolute w-2 h-2 bg-[#B6FF00] rounded-full shadow-[0_0_15px_#B6FF00]"
-                style={{ left: orb.left, top: orb.top }}
-                animate={{ scale: [0, 1.5, 0], opacity: [0, 0.7, 0], y: [0, -100] }}
-                transition={{ duration: orb.duration, repeat: Infinity, delay: orb.delay }}
-              />
-            ))}
+            <div className="flex items-center gap-4">
+              <WaveformBars barCount={16} spectrum className="h-5 opacity-75" />
+              <span className="text-[10px] font-mono tracking-[0.22em] text-white/40 uppercase">
+                {String(EVENTS_DATA.length).padStart(2, '0')} Events
+              </span>
+            </div>
+          </header>
+
+          {/* Horizontal track */}
+          <div className="relative z-10 flex items-center flex-1 overflow-hidden">
+            <motion.div
+              ref={trackRef}
+              style={{ x }}
+              className="flex gap-[6vw] md:gap-[4vw] px-[9vw] md:px-[10vw] items-center will-change-transform"
+            >
+              {EVENTS_DATA.map((event, index) => (
+                <EventCard
+                  key={event.id}
+                  event={event}
+                  progress={smoothProgress}
+                  index={index}
+                  total={EVENTS_DATA.length}
+                />
+              ))}
+            </motion.div>
+
+            {/* Edge vignettes */}
+            <div className="pointer-events-none absolute inset-y-0 left-0 w-[6vw] bg-gradient-to-r from-[#080908] to-transparent z-20" />
+            <div className="pointer-events-none absolute inset-y-0 right-0 w-[6vw] bg-gradient-to-l from-[#080908] to-transparent z-20" />
           </div>
 
-          {/* HORIZONTAL SCROLL CARDS */}
-          <motion.div
-            style={{ x }}
-            className="flex gap-[5vw] px-[10vw] items-center"
-          >
-            {EVENTS_DATA.map((event, index) => (
-              <EventCard
-                key={event.id}
-                event={event}
-                progress={smoothProgress}
-                index={index}
-                total={itemCount}
+          {/* Bottom scroll telemetry */}
+          <div className="relative z-20 w-full max-w-[1400px] mx-auto px-6 md:px-[60px] flex flex-col gap-3">
+            <div className="relative h-px w-full bg-white/[0.08] overflow-hidden">
+              <motion.div
+                style={{
+                  scaleX: progressScaleX,
+                  transformOrigin: 'left',
+                  background:
+                    'linear-gradient(90deg, #4285f4 0%, #34a853 33%, #f9ab00 66%, #ea4335 100%)',
+                }}
+                className="h-full w-full"
               />
-            ))}
-          </motion.div>
+            </div>
 
-          {/* CRT / SCANLINE OVERLAY */}
-          <div
-            className="absolute inset-0 pointer-events-none opacity-[0.07] z-[60]"
-            aria-hidden="true"
-            style={{
-              backgroundImage: 'linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06))',
-              backgroundSize: '100% 4px, 3px 100%',
-            }}
-          />
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-mono tracking-[0.25em] text-white/35 uppercase">
+                Scroll to Navigate Timeline
+              </span>
+              <WaveformBars barCount={10} direction="center" spectrum className="h-4 opacity-60" />
+              <span className="hidden sm:inline-block text-[10px] font-mono tracking-[0.22em] text-white/35 uppercase">
+                2025 — 2026
+              </span>
+            </div>
+          </div>
 
-          <motion.div 
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 2, duration: 1 }}
-            className="absolute bottom-10 left-1/2 -translate-x-1/2 z-[70] flex flex-col items-center gap-2 pointer-events-none"
-          >
-            <span className="font-mono text-[10px] text-[#B6FF00] tracking-[0.3em] uppercase opacity-50">
-              Scroll to Explore
-            </span>
-            <motion.div
-              animate={{ y: [0, 8, 0], opacity: [0.3, 1, 0.3] }}
-              transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-              className="flex flex-col items-center"
-            >
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#B6FF00" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M7 13l5 5 5-5M7 6l5 5 5-5" />
-              </svg>
-            </motion.div>
-          </motion.div>
+          <SpectrumDivider className="absolute bottom-0 left-0 right-0 z-30" />
         </div>
-
-        
       </section>
     </PageTransition>
   );

@@ -1,13 +1,13 @@
-import { useRef } from 'react';
-import GDGHero from '../components/GDGHero';
-import TrustedStrip from '../components/TrustedStrip';
-import AboutSection from '../components/AboutSection';
-import MarqueeSlider from '../components/MarqueeSlider';
-import TeamSection from '../components/TeamSection';
-import FAQSection from '../components/FAQSection';
-import CTASection from '../components/CTASection';
-import Footer from '../components/Footer';
-import PixelRevealTransition from '../components/PixelRevealTransition';
+import { useRef } from "react";
+import GDGHero from "../components/GDGHero";
+import TrustedStrip from "../components/TrustedStrip";
+import AboutSection from "../components/AboutSection";
+import MarqueeSlider from "../components/MarqueeSlider";
+import TeamSection from "../components/TeamSection";
+import FAQSection from "../components/FAQSection";
+import CTASection from "../components/CTASection";
+import Footer from "../components/Footer";
+import WaveformTransition from "../components/WaveformTransition";
 
 export default function Home() {
   const heroSectionRef = useRef<HTMLElement>(null);
@@ -16,7 +16,7 @@ export default function Home() {
       <section ref={heroSectionRef} className="relative w-full h-[200vh] bg-transparent">
         <div className="sticky top-0 h-screen w-full overflow-hidden">
           <GDGHero />
-          <PixelRevealTransition triggerRef={heroSectionRef} />
+          <WaveformTransition triggerRef={heroSectionRef} />
         </div>
       </section>
 
